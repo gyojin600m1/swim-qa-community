@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0576d8">
+  <meta name="description" content="スイミングクラブの移籍、コーチの指導、親同士の付き合いを匿名で相談できる水泳Q&Aコミュニティ。">
+  <meta property="og:title" content="スイムQ&A | 水泳の匿名相談コミュニティ">
+  <meta property="og:description" content="誰にも言えない水泳クラブの悩みを、匿名でやさしく相談できる場所。">
+  <meta property="og:url" content="https://patient-mud-0b11.swim-qa-japan.workers.dev/">
+  <meta property="og:image" content="https://patient-mud-0b11.swim-qa-japan.workers.dev/assets/og-cover.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://patient-mud-0b11.swim-qa-japan.workers.dev/assets/og-cover.jpg">
+  <title>スイムQ&A | 水泳の匿名相談コミュニティ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #09265a;
+      --blue: #0576d8;
+      --sky: #35b7f3;
+      --aqua: #dff7ff;
+      --water: #f2fbff;
+      --ink: #10233f;
+      --muted: #64748b;
+      --line: #d8e8f5;
+      --card: rgba(255, 255, 255, .94);
+      --yellow: #ffe85a;
+      --coral: #f35f83;
+      --green: #12a884;
+      --shadow: 0 18px 50px rgba(4, 85, 153, .14);
+      --soft-shadow: 0 10px 28px rgba(9, 38, 90, .10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      min-height: 100%;
+      background: #eaf8ff;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "YuGothic", "Noto Sans JP", sans-serif;
+      background:
+        radial-gradient(circle at 18% -6%, rgba(255, 255, 255, .9) 0 18%, transparent 34%),
+        radial-gradient(circle at 78% 12%, rgba(53, 183, 243, .18), transparent 32%),
+        linear-gradient(180deg, #f8fdff 0%, #e5f7ff 45%, #f8fcff 100%);
+      letter-spacing: 0;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .32;
+      background-image:
+        linear-gradient(135deg, rgba(255,255,255,.72) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(255,255,255,.58) 25%, transparent 25%),
+        linear-gradient(45deg, rgba(12,126,211,.10) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(12,126,211,.08) 25%, transparent 25%);
+      background-position: 12px 0, 12px 0, 0 0, 0 0;
+      background-size: 24px 24px;
+      mix-blend-mode: soft-light;
+      z-index: -1;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .page {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 12px 14px 96px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 900;
+      box-shadow: 0 10px 24px rgba(9, 38, 90, .08);
+    }
+
+    .status-bar.ok {
+      color: #0a6c54;
+      background: #e9fff7;
+      border-color: #bdeedb;
+    }
+
+    .status-bar.warn {
+      color: #7a4b00;
+      background: #fff8d8;
+      border-color: #ffe68a;
+    }
+
+    .status-bar.error {
+      color: #a22547;
+      background: #fff2f6;
+      border-color: #ffd2dd;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 64px;
+      margin: 0 0 12px;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      color: white;
+      background: rgba(5, 118, 216, .94);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 28px rgba(8, 69, 129, .18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      color: var(--navy);
+      background: linear-gradient(145deg, #ffffff, #bff1ff);
+      box-shadow: inset 0 -3px 8px rgba(7, 118, 216, .18);
+      font-weight: 900;
+    }
+
+    .brand-title {
+      min-width: 0;
+    }
+
+    .brand-title strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.1;
+      font-weight: 900;
+    }
+
+    .brand-title span {
+      display: block;
+      max-width: 58vw;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: rgba(255, 255, 255, .82);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn,
+    .primary-btn,
+    .ghost-btn,
+    .danger-btn,
+    .chip,
+    .tab-btn {
+      min-height: 40px;
+      border-radius: 999px;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .icon-btn:active,
+    .primary-btn:active,
+    .ghost-btn:active,
+    .danger-btn:active,
+    .chip:active,
+    .tab-btn:active {
+      transform: scale(.98);
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      color: white;
+      background: rgba(255, 255, 255, .16);
+      border: 1px solid rgba(255, 255, 255, .24);
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 112px;
+      padding: 0 16px;
+      color: #08214a;
+      background: var(--yellow);
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 10px 24px rgba(255, 211, 42, .32);
+    }
+
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 14px;
+      color: var(--blue);
+      background: white;
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(9, 38, 90, .07);
+    }
+
+    .danger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 12px;
+      color: #b32046;
+      background: #fff1f5;
+      border: 1px solid #ffd1dc;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      min-height: 218px;
+      margin-bottom: 12px;
+      border-radius: 24px;
+      background: #dff7ff;
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.90) 45%, rgba(255,255,255,.20) 100%),
+        url("assets/story-1.webp") right 33% center / cover no-repeat;
+      z-index: -2;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -12% -46px -12%;
+      height: 108px;
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(255,255,255,.8), transparent 62%),
+        linear-gradient(135deg, rgba(0,123,215,.95), rgba(15,167,227,.95));
+      border-radius: 50% 50% 0 0;
+      z-index: -1;
+    }
+
+    .hero-inner {
+      display: grid;
+      align-content: end;
+      gap: 12px;
+      width: min(680px, 100%);
+      padding: 22px 18px 18px;
+    }
+
+    .hero-kicker {
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      color: var(--navy);
+      background: rgba(255, 232, 90, .9);
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 8px 18px rgba(255, 208, 45, .25);
+    }
+
+    .hero h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(31px, 10vw, 64px);
+      line-height: .98;
+      font-weight: 1000;
+      text-wrap: balance;
+    }
+
+    .hero h1 span {
+      color: var(--coral);
+      text-shadow: 0 3px 0 white;
+    }
+
+    .hero-copy {
+      margin: 0;
+      max-width: 520px;
+      color: #173a6b;
+      font-size: 14px;
+      line-height: 1.65;
+      font-weight: 800;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .trust-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .trust-card {
+      min-width: 0;
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.72);
+      box-shadow: var(--soft-shadow);
+    }
+
+    .trust-card b {
+      display: block;
+      color: var(--navy);
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .trust-card span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, .90);
+      border: 1px solid rgba(255, 255, 255, .78);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(240,249,255,.9));
+    }
+
+    .panel-title {
+      min-width: 0;
+    }
+
+    .panel-title h2,
+    .panel-title h3 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 17px;
+      line-height: 1.2;
+      font-weight: 1000;
+    }
+
+    .panel-title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .searchbox {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(248, 253, 255, .78);
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input,
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      color: var(--ink);
+      background: white;
+      border: 1px solid #cfe5f6;
+      outline: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.88);
+    }
+
+    button:disabled,
+    input:disabled,
+    textarea:disabled,
+    select:disabled {
+      cursor: not-allowed;
+      opacity: .58;
+    }
+
+    .input-wrap input {
+      padding-left: 44px;
+      font-weight: 800;
+    }
+
+    .input-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #6ca7c8;
+    }
+
+    .input-wrap input:focus,
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 4px rgba(53, 183, 243, .18);
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      contain: paint;
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 0 13px;
+      color: #31506f;
+      background: white;
+      border: 1px solid #d7e9f6;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .chip.active {
+      color: white;
+      background: var(--blue);
+      border-color: var(--blue);
+      box-shadow: 0 8px 18px rgba(5, 118, 216, .22);
+    }
+
+    .thread-list {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .thread-card {
+      display: grid;
+      gap: 9px;
+      padding: 13px;
+      text-align: left;
+      border-radius: 18px;
+      color: inherit;
+      background: white;
+      border: 1px solid #dceefa;
+      box-shadow: 0 8px 18px rgba(16, 35, 63, .06);
+      width: 100%;
+    }
+
+    .thread-card.active {
+      border-color: var(--sky);
+      box-shadow: 0 14px 30px rgba(5, 118, 216, .16);
+    }
+
+    .thread-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      min-height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: #e8f7ff;
+      border: 1px solid #c7ecff;
+      font-size: 11px;
+      font-weight: 1000;
+      white-space: nowrap;
+    }
+
+    .badge.coral {
+      color: #c62d59;
+      background: #fff0f4;
+      border-color: #ffd1dd;
+    }
+
+    .badge.green {
+      color: #087a61;
+      background: #e8fff8;
+      border-color: #bdf4e6;
+    }
+
+    .badge.navy {
+      color: var(--navy);
+      background: #eef4ff;
+      border-color: #d5e5ff;
+    }
+
+    .thread-title {
+      margin: 0;
+      color: var(--navy);
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 1000;
+    }
+
+    .thread-excerpt {
+      display: -webkit-box;
+      overflow: hidden;
+      margin: 0;
+      color: #37516a;
+      font-size: 12px;
+      line-height: 1.5;
+      font-weight: 700;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .thread-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .detail {
+      display: none;
+    }
+
+    .detail.active {
+      display: block;
+    }
+
+    .empty-detail {
+      display: grid;
+      place-items: center;
+      min-height: 320px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-detail strong {
+      display: block;
+      color: var(--navy);
+      font-size: 18px;
+      margin-top: 10px;
+    }
+
+    .thread-detail-head {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      background: linear-gradient(180deg, #f2fbff, #ffffff);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .back-btn {
+      display: none;
+    }
+
+    .detail-title {
+      margin: 0;
+      color: var(--navy);
+      font-size: 19px;
+      line-height: 1.35;
+      font-weight: 1000;
+    }
+
+    .safety-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      color: #7a4b00;
+      background: #fff8d8;
+      border: 1px solid #ffe68a;
+      font-size: 12px;
+      line-height: 1.5;
+      font-weight: 800;
+    }
+
+    .posts {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .post {
+      display: grid;
+      gap: 10px;
+      padding: 13px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid #dceefa;
+      box-shadow: 0 8px 18px rgba(16, 35, 63, .06);
+    }
+
+    .post.question {
+      background: #fffdf0;
+      border-color: #ffec98;
+    }
+
+    .post-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .post-author {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 7px;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 1000;
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: white;
+      background: linear-gradient(145deg, var(--blue), var(--sky));
+      font-size: 13px;
+      font-weight: 1000;
+      flex: 0 0 auto;
+    }
+
+    .post p {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #19324e;
+      font-size: 14px;
+      line-height: 1.72;
+      font-weight: 650;
+    }
+
+    .post-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px dashed #d9e9f4;
+      padding-top: 8px;
+    }
+
+    .small-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #486579;
+      background: #f4fbff;
+      border: 1px solid #d9edf8;
+      font-size: 11px;
+      font-weight: 1000;
+    }
+
+    .small-action.liked {
+      color: #c62d59;
+      background: #fff1f5;
+      border-color: #ffd1dc;
+    }
+
+    .small-action.reported {
+      color: #8a3d00;
+      background: #fff4d6;
+      border-color: #ffd680;
+    }
+
+    .reply-form,
+    .ask-form {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      background: #f8fdff;
+      border-top: 1px solid var(--line);
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: #36536d;
+      font-size: 12px;
+      font-weight: 1000;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .form-row {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+    }
+
+    .risk-box {
+      display: none;
+      padding: 12px;
+      border-radius: 16px;
+      color: #8a3d00;
+      background: #fff4d6;
+      border: 1px solid #ffd680;
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 800;
+    }
+
+    .risk-box.show {
+      display: block;
+    }
+
+    .risk-box.block {
+      color: #a11a2e;
+      background: #ffe9ec;
+      border-color: #ffc2cc;
+    }
+
+    .admin-scan-controls {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+      padding: 12px 14px 0;
+    }
+
+    .admin-scan-controls select,
+    .admin-scan-controls input {
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #cfe5f6;
+      background: white;
+      color: #1d3a54;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .scan-hits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .scan-body {
+      margin: 0;
+      color: #37516a;
+      font-size: 13px;
+      line-height: 1.65;
+      font-weight: 750;
+      word-break: break-word;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 8px 0 12px;
+      scrollbar-width: none;
+      contain: paint;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      padding: 0 14px;
+      color: #345574;
+      background: rgba(255,255,255,.76);
+      border: 1px solid #cfe5f6;
+      font-size: 13px;
+      font-weight: 1000;
+      box-shadow: 0 8px 18px rgba(9,38,90,.05);
+    }
+
+    .tab-btn.active {
+      color: white;
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .safe-grid,
+    .story-grid,
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .safe-card {
+      padding: 15px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid #dceefa;
+      box-shadow: 0 8px 18px rgba(16, 35, 63, .06);
+    }
+
+    .safe-card h3 {
+      margin: 0 0 6px;
+      color: var(--navy);
+      font-size: 16px;
+      font-weight: 1000;
+    }
+
+    .safe-card p,
+    .safe-card li {
+      color: #37516a;
+      font-size: 13px;
+      line-height: 1.65;
+      font-weight: 750;
+    }
+
+    .safe-card ul {
+      margin: 10px 0 0;
+      padding-left: 19px;
+    }
+
+    .admin-card {
+      display: grid;
+      gap: 10px;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #d9e9f4;
+    }
+
+    .admin-state {
+      padding: 12px 14px;
+      color: #37516a;
+      background: #f8fdff;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      line-height: 1.55;
+      font-weight: 850;
+      word-break: break-word;
+    }
+
+    .story-card {
+      overflow: hidden;
+      border-radius: 20px;
+      background: white;
+      border: 1px solid #dceefa;
+      box-shadow: var(--soft-shadow);
+    }
+
+    .story-card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      background: #dff7ff;
+    }
+
+    .story-card div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .story-card strong {
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 1000;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 24;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 9px 10px max(9px, env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, .94);
+      border-top: 1px solid rgba(207, 229, 246, .92);
+      box-shadow: 0 -12px 28px rgba(9, 38, 90, .10);
+      backdrop-filter: blur(18px);
+    }
+
+    .bottom-nav button {
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      min-height: 48px;
+      color: #5c7489;
+      background: transparent;
+      border-radius: 14px;
+      font-size: 10px;
+      font-weight: 1000;
+    }
+
+    .bottom-nav button.active {
+      color: white;
+      background: var(--blue);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      place-items: end center;
+      padding: 14px;
+      background: rgba(6, 19, 40, .52);
+      backdrop-filter: blur(10px);
+    }
+
+    .modal.show {
+      display: grid;
+    }
+
+    .modal-card {
+      width: min(620px, 100%);
+      max-height: min(86vh, 820px);
+      overflow: auto;
+      border-radius: 24px;
+      background: white;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+    }
+
+    .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px;
+      color: white;
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 1000;
+    }
+
+    .toast {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 86px;
+      z-index: 60;
+      display: none;
+      padding: 13px 14px;
+      border-radius: 18px;
+      color: white;
+      background: rgba(9, 38, 90, .94);
+      box-shadow: 0 16px 42px rgba(9, 38, 90, .25);
+      font-size: 13px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+      animation: toastIn .22s ease both;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .desktop-only {
+      display: none;
+    }
+
+    @media (min-width: 760px) {
+      .page {
+        padding: 18px 18px 36px;
+      }
+
+      .topbar {
+        margin: 0 0 16px;
+        border-radius: 0 0 24px 24px;
+        padding-inline: 20px;
+      }
+
+      .brand-title strong {
+        font-size: 22px;
+      }
+
+      .hero {
+        min-height: 310px;
+      }
+
+      .hero-inner {
+        padding: 32px;
+      }
+
+      .trust-strip {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .trust-card {
+        padding: 16px;
+      }
+
+      .app-shell {
+        grid-template-columns: minmax(330px, 430px) minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .thread-list {
+        max-height: 720px;
+        overflow: auto;
+      }
+
+      .detail {
+        display: block;
+      }
+
+      .empty-detail {
+        min-height: 560px;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .safe-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .admin-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .admin-scan-controls {
+        grid-template-columns: 240px 1fr;
+      }
+
+      .story-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .bottom-nav {
+        display: none;
+      }
+
+      .modal {
+        place-items: center;
+      }
+
+      .toast {
+        left: 50%;
+        right: auto;
+        width: min(460px, calc(100% - 28px));
+        transform: translateX(-50%);
+      }
+
+      .desktop-only {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 759px) {
+      .top-actions .ghost-btn {
+        display: none;
+      }
+
+      .primary-btn {
+        min-width: 96px;
+        padding: 0 12px;
+      }
+
+      .trust-strip {
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        contain: paint;
+      }
+
+      .trust-strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      .trust-card {
+        flex: 0 0 218px;
+      }
+
+      .hero-copy {
+        font-size: 13px;
+        max-width: 76%;
+      }
+
+      .app-shell.detail-open .list-panel {
+        display: none;
+      }
+
+      .app-shell.detail-open .detail {
+        display: block;
+      }
+
+      .app-shell:not(.detail-open) .detail {
+        display: none;
+      }
+
+      .back-btn {
+        display: inline-flex;
+        width: fit-content;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" aria-label="スイムQ&A">
+      <div class="brand-mark">泳</div>
+      <div class="brand-title">
+        <strong>スイムQ&A</strong>
+        <span>水泳クラブの悩みを匿名で相談できる場所</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="ghost-btn" type="button" data-tab-jump="safety">安心設計</button>
+      <button class="primary-btn" type="button" data-open-ask>相談する</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="status-bar warn" id="status-bar" role="status" aria-live="polite">
+      Firebase未設定です。`firebase-config.js` を入れるまでは、全国共通の投稿機能を有効にしません。
+    </div>
+
+    <div class="status-bar warn" id="inapp-browser-banner" role="status" aria-live="polite" style="display:none">
+      <span>今開いているアプリ内のブラウザでは、相談の一覧が正しく表示されないことがあります。右上の「…」または「⋮」メニューから「ブラウザで開く」を選んでください。</span>
+      <button class="ghost-btn" type="button" id="inapp-copy-link" style="margin-left:auto;white-space:nowrap;flex-shrink:0;">リンクをコピー</button>
+    </div>
+
+    <section class="hero" aria-label="水泳の匿名相談コミュニティ">
+      <div class="hero-inner">
+        <div class="hero-kicker">完全匿名・水泳特化</div>
+        <h1>誰にも言えずに<br><span>抱え込まない</span></h1>
+        <p class="hero-copy">移籍、指導方針、スランプ、親同士の距離感。水泳界隈のリアルな悩みを、特定されにくい形で相談できます。</p>
+        <div class="hero-actions">
+          <button class="primary-btn" type="button" data-open-ask>匿名で相談</button>
+          <button class="ghost-btn" type="button" data-tab-jump="read">みんなの相談を見る</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="安全な利用の約束">
+      <div class="trust-card">
+        <b>個人特定を防ぐ</b>
+        <span>実名・伏せ字・所属が絞れる表現を投稿前に警告します。</span>
+      </div>
+      <div class="trust-card">
+        <b>通報で守る</b>
+        <span>通報が重なった投稿は、管理者が確認するまで自動で非公開になります。</span>
+      </div>
+      <div class="trust-card">
+        <b>読むだけでも軽くなる</b>
+        <span>似た悩み、経験者の本音、次の行動のヒントを探せます。</span>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="表示切り替え">
+      <button class="tab-btn active" type="button" data-tab="read">読む</button>
+      <button class="tab-btn" type="button" data-tab="ask">相談する</button>
+      <button class="tab-btn" type="button" data-tab="safety">安心設計</button>
+      <button class="tab-btn" type="button" data-tab="share">SNS素材</button>
+    </nav>
+
+    <section class="section active" id="section-read">
+      <div class="app-shell" id="app-shell">
+        <section class="panel list-panel" aria-label="相談一覧">
+          <div class="panel-head">
+            <div class="panel-title">
+              <h2>相談一覧</h2>
+              <p>Firebase接続後は、全国共通の相談がここに並びます</p>
+            </div>
+            <span class="badge green" id="thread-count">読込中</span>
+          </div>
+          <div class="searchbox">
+            <div class="input-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.7 18.2a7.5 7.5 0 1 1 5.3-12.8 7.5 7.5 0 0 1-5.3 12.8Zm0-2a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Zm6.4.2 4.2 4.2-1.4 1.4-4.2-4.2 1.4-1.4Z"/></svg>
+              <input id="search-input" type="search" placeholder="移籍、コーチ、スランプ、親同士..." autocomplete="off">
+            </div>
+            <div class="chips" id="category-chips" aria-label="カテゴリ"></div>
+          </div>
+          <div class="thread-list" id="thread-list"></div>
+        </section>
+
+        <section class="panel detail" id="detail-panel" aria-label="相談詳細">
+          <div class="empty-detail" id="empty-detail">
+            <div>
+              <div class="brand-mark" style="margin:0 auto;">Q</div>
+              <strong>相談を選んでください</strong>
+              <p>気になるテーマを開くと、匿名の回答と共感が見られます。</p>
+            </div>
+          </div>
+          <div id="active-detail" hidden>
+            <div class="thread-detail-head">
+              <button class="ghost-btn back-btn" type="button" id="back-to-list">一覧へ戻る</button>
+              <div class="thread-meta">
+                <span class="badge" id="active-category"></span>
+                <span id="active-date"></span>
+              </div>
+              <h2 class="detail-title" id="active-title"></h2>
+              <div class="safety-note">特定のクラブ・コーチ・選手が推測できる書き方は避け、経験談は地域や時期をぼかして投稿してください。</div>
+            </div>
+            <div class="posts" id="posts"></div>
+            <form class="reply-form" id="reply-form">
+              <div class="form-row">
+                <div class="field">
+                  <label for="reply-name">表示名</label>
+                  <input id="reply-name" type="text" maxlength="18" value="匿名スイマー">
+                </div>
+                <div class="field">
+                  <label for="reply-stance">立場</label>
+                  <select id="reply-stance">
+                    <option>保護者</option>
+                    <option>現役選手</option>
+                    <option>元選手</option>
+                    <option>指導者</option>
+                    <option>その他</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="reply-content">回答・体験談</label>
+                <textarea id="reply-content" maxlength="1200" required placeholder="経験談はありがたいですが、個人やクラブが特定されないように少しぼかして書いてください。"></textarea>
+              </div>
+              <div class="risk-box" id="reply-risk"></div>
+              <button class="primary-btn" type="submit">回答を投稿</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" id="section-ask">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>匿名で相談する</h2>
+            <p>投稿前に危険な表現を自動チェックします</p>
+          </div>
+          <span class="badge coral">特定禁止</span>
+        </div>
+        <form class="ask-form" id="ask-form">
+          <div class="field">
+            <label for="ask-category">カテゴリ</label>
+            <select id="ask-category" required></select>
+          </div>
+          <div class="field">
+            <label for="ask-title">相談タイトル</label>
+            <input id="ask-title" type="text" maxlength="60" required placeholder="例: 選手コースの移籍をどう切り出すべき？">
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ask-name">表示名</label>
+              <input id="ask-name" type="text" maxlength="18" placeholder="匿名ママ、匿名選手など">
+            </div>
+            <div class="field">
+              <label for="ask-stance">立場</label>
+              <select id="ask-stance">
+                <option>保護者</option>
+                <option>現役選手</option>
+                <option>元選手</option>
+                <option>指導者</option>
+                <option>その他</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ask-content">相談内容</label>
+            <textarea id="ask-content" maxlength="1200" required placeholder="学年や地域はぼかしてOKです。誰に何を相談したいかを書いてください。"></textarea>
+          </div>
+          <div class="risk-box" id="ask-risk"></div>
+          <button class="primary-btn" type="submit">相談を投稿</button>
+        </form>
+      </section>
+    </section>
+
+    <section class="section" id="section-safety">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>匿名だけど荒らさせない安全設計</h2>
+            <p>公開前に必要な運用ルールを画面にも反映</p>
+          </div>
+        </div>
+        <div class="safe-grid">
+          <article class="safe-card">
+            <h3>投稿前チェック</h3>
+            <p>攻撃的な言葉・実名・住所・連絡先などは投稿前に自動チェックし、該当部分の書き直しをお願いしてから公開します。クラブ名などは注意のご案内のみで、そのまま相談できます。</p>
+          </article>
+          <article class="safe-card">
+            <h3>通報と自動非公開</h3>
+            <p>通報が一定数を超えた投稿は、管理者が内容を確認するまで自動で非公開になります。感情的な場にしないための最低限のブレーキです。</p>
+          </article>
+          <article class="safe-card">
+            <h3>管理はサーバー側</h3>
+            <p>管理者パスワードはHTMLに置きません。Firebase Auth と Firestore Rules で管理者だけが非表示・BANできる前提です。</p>
+          </article>
+          <article class="safe-card">
+            <h3>最初の公開範囲</h3>
+            <ul>
+              <li>まずはInstagramプロフィールリンクで小さく開始</li>
+              <li>実在クラブ名の初期投稿は入れない</li>
+              <li>管理画面を毎日確認できる体制にしてから拡散</li>
+            </ul>
+          </article>
+          <article class="safe-card">
+            <h3>匿名ブランド運営</h3>
+            <p>表向きはサイト名で運営できます。ただし、クラウドや法的照会まで完全匿名にするものではありません。</p>
+          </article>
+          <article class="safe-card">
+            <h3>未成年への配慮</h3>
+            <p>中高生本人の相談も想定し、DM誘導、個人連絡先、所属が絞れる投稿は出さない設計にしています。</p>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section class="section" id="section-share">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>Instagram・X用の見せ方</h2>
+            <p>添付画像のトーンをサイト内にも反映しました</p>
+          </div>
+          <button class="ghost-btn" type="button" id="copy-promo">紹介文コピー</button>
+        </div>
+        <div class="story-grid" id="story-grid"></div>
+      </section>
+    </section>
+
+    <section class="section" id="section-admin">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>管理画面</h2>
+            <p>投稿の非表示、スレッド非表示、投稿者BANを行います</p>
+          </div>
+          <button class="ghost-btn" type="button" id="admin-logout">ログアウト</button>
+        </div>
+        <div class="admin-state" id="admin-auth-state">管理者ログインが必要です</div>
+        <div id="admin-gate">
+          <form class="ask-form" id="admin-login-form">
+            <div class="field">
+              <label for="admin-email">管理者メール</label>
+              <input id="admin-email" type="email" autocomplete="username" required placeholder="admin@example.com">
+            </div>
+            <div class="field">
+              <label for="admin-password">パスワード</label>
+              <input id="admin-password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="primary-btn" type="submit">管理者ログイン</button>
+          </form>
+        </div>
+        <div id="admin-panel" hidden>
+          <div class="panel-head">
+            <div class="panel-title">
+              <h3>相談・通報の確認</h3>
+              <p>問題がある投稿は詳細を開いて投稿単位で非表示にできます</p>
+            </div>
+            <span class="badge green" id="admin-thread-count">読込中</span>
+          </div>
+          <div class="admin-grid" id="admin-thread-list"></div>
+          <div class="panel-head">
+            <div class="panel-title">
+              <h3>要注意投稿の検索</h3>
+              <p>直近の投稿を横断して、NGワード・通報・確認待ちをまとめてチェックできます</p>
+            </div>
+            <button class="ghost-btn" type="button" id="admin-scan-load">最新の投稿を読み込む</button>
+          </div>
+          <div class="admin-scan-controls">
+            <select id="admin-scan-filter" aria-label="絞り込み条件">
+              <option value="ng">NGワードを含む投稿</option>
+              <option value="block">強いNGワードのみ</option>
+              <option value="reported">通報あり・確認待ち</option>
+              <option value="all">すべての投稿</option>
+            </select>
+            <input id="admin-scan-search" type="search" placeholder="本文・名前で絞り込み" autocomplete="off">
+          </div>
+          <div class="admin-state" id="admin-scan-state">「最新の投稿を読み込む」を押すと横断チェックが始まります。</div>
+          <div class="admin-grid" id="admin-scan-list"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="下部ナビゲーション">
+    <button class="active" type="button" data-tab="read">読む</button>
+    <button type="button" data-tab="ask">相談</button>
+    <button type="button" data-tab="safety">安全</button>
+    <button type="button" data-tab="share">SNS</button>
+  </nav>
+
+  <div class="modal" id="ask-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title">匿名で相談する</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="閉じる">×</button>
+      </div>
+      <form class="ask-form" id="modal-ask-form">
+        <div class="field">
+          <label for="modal-category">カテゴリ</label>
+          <select id="modal-category" required></select>
+        </div>
+        <div class="field">
+          <label for="modal-title-input">相談タイトル</label>
+          <input id="modal-title-input" type="text" maxlength="60" required placeholder="例: コーチの指導が合わない時の伝え方">
+        </div>
+        <div class="field">
+          <label for="modal-content">相談内容</label>
+          <textarea id="modal-content" maxlength="1200" required placeholder="特定される情報はぼかして書いてください。"></textarea>
+        </div>
+        <div class="risk-box" id="modal-risk"></div>
+        <button class="primary-btn" type="submit">投稿する</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-check-compat.js"></script>
+  <script>
+    window.SWIM_QA_STORY_ASSETS = [
+      ["story-1.webp", "告知メイン"],
+      ["story-2.webp", "保護者向け"],
+      ["story-3.webp", "選手・コーチ向け"],
+      ["story-4.webp", "安全設計"],
+      ["story-5.webp", "プロフィール誘導"]
+    ];
+  </script>
+  <script src="firebase-config.js"></script>
+  <script src="app-live.js"></script>
+</body>
+</html>

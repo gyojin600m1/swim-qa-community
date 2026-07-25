@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid));
+    }
+
+    function notBanned() {
+      return signedIn()
+        && !exists(/databases/$(database)/documents/bannedUsers/$(request.auth.uid));
+    }
+
+    // Client timestamps are retained for the existing UI, but must stay near server time.
+    function validClientTime(value) {
+      return value is int
+        && value >= request.time.toMillis() - 300000
+        && value <= request.time.toMillis() + 300000;
+    }
+
+    function validTimeText(value) {
+      return value is string && value.size() <= 40;
+    }
+
+    // The browser warning is useful UX, but this minimum PII check also runs server-side.
+    function safeUserText(value) {
+      return value is string
+        && !value.matches('.*[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}.*')
+        && !value.matches('.*0[0-9]{9,10}.*')
+        && !value.matches('.*0[0-9]{1,4}[-‐ー－][0-9]{1,4}[-‐ー－][0-9]{3,4}.*');
+    }
+
+    function validThreadCreate() {
+      return request.resource.data.keys().hasOnly([
+        'category', 'title', 'author', 'stance', 'excerpt',
+        'createdAtMs', 'createdAtText', 'updatedAtMs', 'updatedAtText',
+        'createdBy', 'replyCount', 'viewCount', 'reportCount', 'status'
+      ])
+      && request.resource.data.category is string
+      && request.resource.data.category.size() >= 2
+      && request.resource.data.category.size() <= 20
+      && request.resource.data.title is string
+      && request.resource.data.title.size() >= 4
+      && request.resource.data.title.size() <= 80
+      && safeUserText(request.resource.data.title)
+      && request.resource.data.author is string
+      && request.resource.data.author.size() <= 24
+      && safeUserText(request.resource.data.author)
+      && request.resource.data.stance is string
+      && request.resource.data.stance.size() <= 24
+      && safeUserText(request.resource.data.stance)
+      && request.resource.data.excerpt is string
+      && request.resource.data.excerpt.size() <= 200
+      && safeUserText(request.resource.data.excerpt)
+      && validClientTime(request.resource.data.createdAtMs)
+      && validClientTime(request.resource.data.updatedAtMs)
+      && request.resource.data.createdAtMs == request.resource.data.updatedAtMs
+      && validTimeText(request.resource.data.createdAtText)
+      && validTimeText(request.resource.data.updatedAtText)
+      && request.resource.data.createdBy == request.auth.uid
+      && request.resource.data.replyCount == 0
+      && request.resource.data.viewCount == 0
+      && request.resource.data.reportCount == 0
+      && request.resource.data.status == 'visible';
+    }
+
+    // Public clients may only advance one counter. They cannot restore, review, or hide content.
+    function validThreadCounterUpdate() {
+      return signedIn()
+        && notBanned()
+        && request.resource.data.keys().hasOnly([
+          'category', 'title', 'author', 'stance', 'excerpt',
+          'createdAtMs', 'createdAtText', 'updatedAtMs', 'updatedAtText',
+          'createdBy', 'replyCount', 'viewCount', 'reportCount', 'status'
+        ])
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.title == resource.data.title
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.stance == resource.data.stance
+        && request.resource.data.excerpt == resource.data.excerpt
+        && request.resource.data.createdAtMs == resource.data.createdAtMs
+        && request.resource.data.createdAtText == resource.data.createdAtText
+        && request.resource.data.createdBy == resource.data.createdBy
+        && validClientTime(request.resource.data.updatedAtMs)
+        && request.resource.data.updatedAtMs >= resource.data.updatedAtMs
+        && validTimeText(request.resource.data.updatedAtText)
+        && request.resource.data.viewCount == resource.data.viewCount
+        && request.resource.data.status == resource.data.status
+        && (
+          request.resource.data.replyCount == resource.data.replyCount + 1
+          && request.resource.data.reportCount == resource.data.reportCount
+          || request.resource.data.replyCount == resource.data.replyCount
+          && request.resource.data.reportCount == resource.data.reportCount + 1
+        );
+    }
+
+    function validPostCreate(threadId, postId) {
+      return request.resource.data.keys().hasOnly([
+        'author', 'stance', 'body', 'createdAtMs', 'createdAtText',
+        'createdBy', 'isQuestion', 'status', 'likeCount', 'reportCount'
+      ])
+      && request.resource.data.author is string
+      && request.resource.data.author.size() <= 24
+      && request.resource.data.stance is string
+      && request.resource.data.stance.size() <= 24
+      && request.resource.data.body is string
+      && request.resource.data.body.size() >= 10
+      && request.resource.data.body.size() <= 1200
+      && safeUserText(request.resource.data.author)
+      && safeUserText(request.resource.data.stance)
+      && safeUserText(request.resource.data.body)
+      && validClientTime(request.resource.data.createdAtMs)
+      && validTimeText(request.resource.data.createdAtText)
+      && request.resource.data.createdBy == request.auth.uid
+      && request.resource.data.isQuestion is bool
+      && request.resource.data.status == 'visible'
+      && request.resource.data.likeCount == 0
+      && request.resource.data.reportCount == 0
+      && (
+        // isQuestion=true はスレッド新規作成と同じバッチのときだけ許可(既存スレへの質問なりすましを防ぐ)。
+        (
+          request.resource.data.isQuestion == true
+          && !exists(/databases/$(database)/documents/threads/$(threadId))
+          && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.createdBy == request.auth.uid
+        )
+        || (
+          request.resource.data.isQuestion == false
+          && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/replyEvents/reply).data.createdBy == request.auth.uid
+        )
+      );
+    }
+
+    function validPostLikeUpdate(threadId, postId) {
+      return signedIn()
+        && notBanned()
+        && request.resource.data.keys().hasOnly([
+          'author', 'stance', 'body', 'createdAtMs', 'createdAtText',
+          'createdBy', 'isQuestion', 'status', 'likeCount', 'reportCount'
+        ])
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.stance == resource.data.stance
+        && request.resource.data.body == resource.data.body
+        && request.resource.data.createdAtMs == resource.data.createdAtMs
+        && request.resource.data.createdAtText == resource.data.createdAtText
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.isQuestion == resource.data.isQuestion
+        && request.resource.data.likeCount == resource.data.likeCount + 1
+        && request.resource.data.reportCount == resource.data.reportCount
+        && request.resource.data.status == resource.data.status
+        && resource.data.status == 'visible'
+        && get(/databases/$(database)/documents/threads/$(threadId)).data.status == 'visible'
+        && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/likes/$(request.auth.uid)).data.createdBy == request.auth.uid;
+    }
+
+    function validPostReportUpdate(threadId, postId) {
+      return signedIn()
+        && notBanned()
+        && request.resource.data.keys().hasOnly([
+          'author', 'stance', 'body', 'createdAtMs', 'createdAtText',
+          'createdBy', 'isQuestion', 'status', 'likeCount', 'reportCount'
+        ])
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.stance == resource.data.stance
+        && request.resource.data.body == resource.data.body
+        && request.resource.data.createdAtMs == resource.data.createdAtMs
+        && request.resource.data.createdAtText == resource.data.createdAtText
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.isQuestion == resource.data.isQuestion
+        && request.resource.data.likeCount == resource.data.likeCount
+        && request.resource.data.reportCount == resource.data.reportCount + 1
+        && resource.data.status == 'visible'
+        // この 3 はクライアント設定 SWIM_QA_OPTIONS.reportThreshold と必ず一致させること
+        && (
+          request.resource.data.reportCount >= 3
+          && request.resource.data.status == 'review'
+          || request.resource.data.reportCount < 3
+          && request.resource.data.status == 'visible'
+        )
+        && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/reports/$(request.auth.uid)).data.createdBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/reportEvents/$(request.auth.uid)).data.postId == postId;
+    }
+
+    function validReactionCreate() {
+      return request.resource.data.keys().hasOnly([
+        'createdAtMs', 'createdAtText', 'createdBy'
+      ])
+      && validClientTime(request.resource.data.createdAtMs)
+      && validTimeText(request.resource.data.createdAtText)
+      && request.resource.data.createdBy == request.auth.uid;
+    }
+
+    function validReportCreate() {
+      return request.resource.data.keys().hasOnly([
+        'createdAtMs', 'createdAtText', 'createdBy', 'reason'
+      ])
+      && validClientTime(request.resource.data.createdAtMs)
+      && validTimeText(request.resource.data.createdAtText)
+      && request.resource.data.createdBy == request.auth.uid
+      && request.resource.data.reason is string
+      && request.resource.data.reason.size() <= 120;
+    }
+
+    match /threads/{threadId} {
+      allow get: if isAdmin() || resource.data.status == 'visible';
+      allow list: if isAdmin()
+        || (request.query.limit != null
+          && request.query.limit <= 120
+          && resource.data.status == 'visible');
+      allow create: if signedIn() && notBanned() && validThreadCreate();
+      allow update: if isAdmin() || validThreadCounterUpdate();
+      allow delete: if isAdmin();
+
+      match /posts/{postId} {
+        allow get: if isAdmin()
+          || (resource.data.status == 'visible'
+            && get(/databases/$(database)/documents/threads/$(threadId)).data.status == 'visible');
+        allow list: if isAdmin()
+          || (request.query.limit != null
+            && request.query.limit <= 200
+            && resource.data.status == 'visible'
+            && get(/databases/$(database)/documents/threads/$(threadId)).data.status == 'visible');
+        allow create: if signedIn()
+          && notBanned()
+          && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.status == 'visible'
+          && validPostCreate(threadId, postId);
+        allow update: if isAdmin()
+          || validPostLikeUpdate(threadId, postId)
+          || validPostReportUpdate(threadId, postId);
+        allow delete: if isAdmin();
+
+        match /likes/{userId} {
+          allow get, list: if isAdmin() || (signedIn() && request.auth.uid == userId);
+          allow create: if signedIn()
+            && notBanned()
+            && request.auth.uid == userId
+            && !exists(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/likes/$(userId))
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.status == 'visible'
+            && validReactionCreate();
+          allow update, delete: if false;
+        }
+
+        match /reports/{userId} {
+          allow get, list: if isAdmin() || (signedIn() && request.auth.uid == userId);
+          allow create: if signedIn()
+            && notBanned()
+            && request.auth.uid == userId
+            && !exists(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/reports/$(userId))
+            && get(/databases/$(database)/documents/threads/$(threadId)).data.status == 'visible'
+            && get(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.status == 'visible'
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.status in ['visible', 'review']
+            && validReportCreate();
+          allow update, delete: if false;
+        }
+
+        // A reply must be paired with the new post and the thread counter update.
+        match /replyEvents/{eventId} {
+          allow get, list: if isAdmin();
+          allow create: if signedIn()
+            && notBanned()
+            && eventId == 'reply'
+            && !exists(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/replyEvents/reply)
+            && request.resource.data.keys().hasOnly([
+              'postId', 'createdAtMs', 'createdAtText', 'createdBy'
+            ])
+            && request.resource.data.postId == postId
+            && validClientTime(request.resource.data.createdAtMs)
+            && validTimeText(request.resource.data.createdAtText)
+            && request.resource.data.createdBy == request.auth.uid
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.createdBy == request.auth.uid
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.status == 'visible'
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.replyCount == get(/databases/$(database)/documents/threads/$(threadId)).data.replyCount + 1
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.updatedAtMs == request.resource.data.createdAtMs;
+          allow update, delete: if false;
+        }
+
+        // A report must be paired with its marker, post transition, and thread counter update.
+        match /reportEvents/{userId} {
+          allow get, list: if isAdmin();
+          allow create: if signedIn()
+            && notBanned()
+            && request.auth.uid == userId
+            && !exists(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/reportEvents/$(userId))
+            && request.resource.data.keys().hasOnly([
+              'postId', 'createdAtMs', 'createdAtText', 'createdBy'
+            ])
+            && request.resource.data.postId == postId
+            && validClientTime(request.resource.data.createdAtMs)
+            && validTimeText(request.resource.data.createdAtText)
+            && request.resource.data.createdBy == request.auth.uid
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)/reports/$(userId)).data.createdBy == request.auth.uid
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.reportCount == get(/databases/$(database)/documents/threads/$(threadId)/posts/$(postId)).data.reportCount + 1
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.reportCount == get(/databases/$(database)/documents/threads/$(threadId)).data.reportCount + 1
+            && getAfter(/databases/$(database)/documents/threads/$(threadId)).data.updatedAtMs == request.resource.data.createdAtMs;
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    // 管理者用: 全スレッド横断で投稿を検索するため(要注意投稿の検索機能)
+    match /{path=**}/posts/{postId} {
+      allow get, list: if isAdmin();
+    }
+
+    match /adminUsers/{userId} {
+      allow get, list: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /bannedUsers/{userId} {
+      allow get, list: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

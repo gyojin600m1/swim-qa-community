@@ -1,0 +1,4 @@
+.DS_Store
+.firebase/
+.wrangler/
+firebase-debug.log
