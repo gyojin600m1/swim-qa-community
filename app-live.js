@@ -173,6 +173,7 @@
     activeThreadId: null,
     firebaseConfigured: false,
     firebaseReady: false,
+    threadsLoaded: false,
     authReady: false,
     authUid: null,
     authEmail: "",
@@ -252,6 +253,8 @@
   init();
 
   function init() {
+    // 後続の処理でエラーが起きても案内バナーだけは出るよう、真っ先に実行する
+    warnIfInAppBrowser();
     renderCategoryControls();
     renderSelectOptions();
     renderStories();
@@ -261,7 +264,6 @@
     setPostingState(false);
     renderAdminState();
     syncHashRoute();
-    warnIfInAppBrowser();
     void connectFirebase();
   }
 
@@ -414,6 +416,7 @@
           initialLoadSettled = true;
           clearTimeout(initialLoadTimer);
         }
+        state.threadsLoaded = true;
         if (streamRetries.threads > 0) {
           streamRetries.threads = 0;
           if (state.authReady) setStatusConnected();
@@ -439,6 +442,8 @@
           return;
         }
         setStatus("error", indexAwareErrorMessage(error, "スレッド一覧の取得に失敗しました。Firestore Rules と有効化状態を確認してください。"));
+        state.threadsLoaded = true;
+        renderThreads();
       });
   }
 
@@ -561,7 +566,7 @@
         return normalize(`${thread.title} ${thread.category} ${thread.author} ${thread.excerpt || ""}`).includes(query);
       });
 
-    dom.threadCount.textContent = `${filtered.length}件`;
+    dom.threadCount.textContent = state.threadsLoaded ? `${filtered.length}件` : "読込中";
     dom.threadList.replaceChildren();
 
     if (filtered.length === 0) {
@@ -573,6 +578,9 @@
       if (!state.firebaseConfigured) {
         title.textContent = "本番DBがまだ未設定です";
         copy.textContent = "firebase-config.js を設定すると、全国共通の相談一覧がここに表示されます。";
+      } else if (!state.threadsLoaded) {
+        title.textContent = "読み込み中です";
+        copy.textContent = "少し待っても変わらない場合は、右上の「…」または「⋮」メニューから外部ブラウザで開き直してください。";
       } else if (!state.firebaseReady) {
         title.textContent = "接続を確認しています";
         copy.textContent = "Firebase接続エラーが解消すると、ここに相談一覧が表示されます。";
