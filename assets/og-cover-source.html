@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>og-cover.jpg 生成用ソース</title>
+<!--
+  assets/og-cover.jpg の生成元。1200×630 ちょうどで作ってあります。
+  作り直すときは、このフォルダを http で配信して次を実行:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu \
+    --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 \
+    --screenshot=og-new.png "http://localhost:PORT/og-cover-source.html"
+  sips -s format jpeg -s formatOptions 82 og-new.png --out og-cover.jpg
+-->
+
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#fff}
+  .card{
+    position:relative;width:1200px;height:630px;overflow:hidden;display:flex;
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;
+    background:#0b2560;
+  }
+
+  /* ---- 右: 写真 ---- */
+  .photo{
+    position:absolute;right:0;top:0;width:580px;height:630px;
+    background-image:url("./story-1.webp");
+    background-repeat:no-repeat;
+    background-size:1350px auto;
+    background-position:-533px -660px;
+  }
+  .photo::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,
+      rgba(11,37,96,1) 0%,
+      rgba(11,37,96,.55) 12%,
+      rgba(11,37,96,0) 30%);
+  }
+
+  /* ---- 左: テキストパネル ---- */
+  .panel{
+    position:relative;z-index:2;width:620px;height:630px;
+    padding:54px 0 48px 60px;
+    display:flex;flex-direction:column;
+    background:linear-gradient(160deg,#0d2b6f 0%,#0b2560 55%,#092050 100%);
+  }
+  .kicker{
+    align-self:flex-start;
+    font-size:21px;font-weight:800;letter-spacing:.12em;
+    color:#08234f;background:#41d2f6;
+    padding:7px 18px;border-radius:999px;
+  }
+  h1{
+    margin-top:28px;
+    font-size:64px;font-weight:800;line-height:1.28;color:#fff;
+    letter-spacing:.005em;
+  }
+  h1 .hl{color:#ffc93c}
+  .sub{
+    margin-top:20px;font-size:22px;font-weight:700;line-height:1.6;
+    color:#c6dcff;
+  }
+  .tags{display:flex;flex-wrap:nowrap;gap:9px;margin-top:22px}
+  .tags span{
+    font-size:20px;font-weight:700;color:#dcecff;
+    border:2px solid rgba(150,196,255,.5);
+    padding:5px 14px;border-radius:999px;white-space:nowrap;
+  }
+  .brand{margin-top:auto;display:flex;align-items:center;gap:15px}
+  .brand img{width:72px;height:72px;border-radius:50%;
+    box-shadow:0 4px 16px rgba(0,12,40,.5)}
+  .brand .name{font-size:31px;font-weight:800;color:#fff;letter-spacing:.02em;line-height:1.2}
+  .brand .sub{font-size:17px;font-weight:700;color:#8fd3f3;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="photo"></div>
+  <div class="panel">
+    <div class="kicker">完全匿名・水泳特化</div>
+    <h1>誰にも言えずに<br><span class="hl">抱え込まない</span></h1>
+    <div class="sub">水泳クラブの悩みを、特定されにくい形で。</div>
+    <div class="tags">
+      <span>移籍・進路</span><span>コーチの指導</span><span>スランプ</span><span>親同士</span>
+    </div>
+    <div class="brand">
+      <img src="../swim-qa-instagram-profile.png" alt="">
+      <div>
+        <div class="name">スイムQ&amp;A</div>
+        <div class="sub">水泳の匿名相談コミュニティ</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
