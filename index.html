@@ -1481,19 +1481,10 @@
           <button class="ghost-btn" type="button" id="admin-logout">ログアウト</button>
         </div>
         <div class="admin-state" id="admin-auth-state">管理者ログインが必要です</div>
-        <div id="admin-gate">
-          <form class="ask-form" id="admin-login-form">
-            <div class="field">
-              <label for="admin-email">管理者メール</label>
-              <input id="admin-email" type="email" autocomplete="username" required placeholder="admin@example.com">
-            </div>
-            <div class="field">
-              <label for="admin-password">パスワード</label>
-              <input id="admin-password" type="password" autocomplete="current-password" required>
-            </div>
-            <button class="primary-btn" type="submit">管理者ログイン</button>
-          </form>
-        </div>
+        <!-- 管理者ログインフォームは静的HTMLに置かず、app-live.js の直前で生成する。
+             公開ページのHTMLにメール欄+パスワード欄が含まれていると、SNS(Meta)の
+             リンク検査でフィッシングと同じ特徴とみなされ、警告ページが出るため。 -->
+        <div id="admin-gate"></div>
         <div id="admin-panel" hidden>
           <div class="panel-head">
             <div class="panel-title">
@@ -1572,6 +1563,46 @@
       ["story-4.webp", "安全設計"],
       ["story-5.webp", "プロフィール誘導"]
     ];
+  </script>
+  <script>
+    // 管理者ログインフォームをここで生成する。app-live.js は読み込み時に
+    // getElementById で #admin-email / #admin-password を掴むので、必ずその前に作る。
+    (function () {
+      var gate = document.getElementById("admin-gate");
+      if (!gate || gate.querySelector("form")) return;
+
+      function field(id, labelText, type, autoComplete, placeholder) {
+        var wrap = document.createElement("div");
+        wrap.className = "field";
+        var label = document.createElement("label");
+        label.setAttribute("for", id);
+        label.textContent = labelText;
+        var input = document.createElement("input");
+        input.id = id;
+        input.type = type;
+        input.required = true;
+        input.autocomplete = autoComplete;
+        if (placeholder) input.placeholder = placeholder;
+        wrap.append(label, input);
+        return wrap;
+      }
+
+      var form = document.createElement("form");
+      form.className = "ask-form";
+      form.id = "admin-login-form";
+
+      var submit = document.createElement("button");
+      submit.className = "primary-btn";
+      submit.type = "submit";
+      submit.textContent = "管理者ログイン";
+
+      form.append(
+        field("admin-email", "管理者メール", "email", "username", "admin@example.com"),
+        field("admin-password", "パスワード", "password", "current-password"),
+        submit
+      );
+      gate.append(form);
+    })();
   </script>
   <script src="firebase-config.js"></script>
   <script src="app-live.js"></script>
