@@ -40,6 +40,30 @@
   const bootstrapSeedOnEmpty = Boolean(window.SWIM_QA_OPTIONS?.bootstrapSeedOnEmpty);
   const firebaseAppName = window.SWIM_QA_OPTIONS?.appName || "swim-qa-live";
 
+  // 「外部の相談にAI下書き回答」機能(管理画面限定)。
+  // Threadsなどからの相談は運営が手作業で貼り付ける前提で、AIは回答の下書きだけを作る。
+  // 公開はこの機能でも他の投稿と同じ経路(threads/posts)を通り、同じFirestoreルールで検証される。
+  const draftAskerStances = ["保護者", "現役選手", "元選手", "指導者", "その他"];
+  const draftAnswerStances = ["運営", "保護者", "現役選手", "元選手", "指導者", "その他"];
+  const draftModels = [
+    { value: "claude-sonnet-5", label: "Claude Sonnet 5(高品質・おすすめ)" },
+    { value: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5(高速・低コスト)" }
+  ];
+  const draftKeyStorageKey = "swimQaAdminClaudeKey";
+  const draftSystemPrompt = [
+    "あなたは「スイムQ&A」という、日本のジュニア競泳の選手・保護者・指導者向け匿名相談コミュニティの運営者を手伝うアシスタントです。",
+    "運営者が他のSNSで見かけた相談文を貼り付けたときに、その相談への回答の下書きを1つ作成してください。",
+    "この下書きは運営者が読んで手直しできるものであり、あなたの出力がそのまま確認なしに公開されることはありません。",
+    "必ず守ること:",
+    "・出力は回答本文のみ。前置き、見出し、「以下が回答です」等は書かない",
+    "・日本語で150〜320文字程度。長くしすぎない",
+    "・まず相談者の気持ちを受け止め、否定や説教から入らない",
+    "・医療、診断、法律、退部や移籍の可否についての断定的な助言はしない。「〜かもしれません」「〜という方法もあります」のように言い切らない表現を使う",
+    "・実在するクラブ名、地域名、個人名、SNSアカウント名は書かない。相談文にそれらが含まれていても、回答では固有名詞をぼかす",
+    "・上から目線や説教にならないよう、対等な立場から書く",
+    "・深刻な暴力、虐待、自傷、いじめが疑われる内容では、気持ちを受け止めた上で、コーチや保護者以外の相談窓口(学校や自治体の窓口など)に触れる一文を添える"
+  ].join("\n");
+
   const seedThreads = [
     {
       category: "移籍・進路",
@@ -193,11 +217,13 @@
       loading: false,
       error: "",
       posts: []
-    }
+    },
+    draftGenerating: false
   };
 
   let db = null;
   let auth = null;
+  let draftDom = null;
   let authGeneration = 0;
   // アプリ内ブラウザ等で購読がそもそも始まらない事故を検知するための初回読み込み監視。
   // 一覧が「0件」のまま固まって見えると相談者数がゼロだと誤解されるため、時間がかかったらエラー表示に切り替える。
@@ -243,6 +269,8 @@
     adminScanSearch: document.getElementById("admin-scan-search"),
     adminScanState: document.getElementById("admin-scan-state"),
     adminScanList: document.getElementById("admin-scan-list"),
+    adminDraftKeyStatus: document.getElementById("admin-draft-key-status"),
+    adminDraftPanel: document.getElementById("admin-draft-panel"),
     toast: document.getElementById("toast"),
     storyGrid: document.getElementById("story-grid"),
     openAskButtons: Array.from(document.querySelectorAll("[data-open-ask]")),
@@ -1503,6 +1531,8 @@
     }
     renderAdminThreads();
     renderAdminScan();
+    buildDraftTool();
+    updateDraftKeyStatus();
   }
 
   function renderAdminThreads() {
@@ -1744,6 +1774,450 @@ ${post.body}`);
 
     card.append(top, title, hitRow, body, actions);
     return card;
+  }
+
+  // ---- 外部の相談にAI下書き回答(管理画面限定) ----
+  //
+  // フォーム自体をここで組み立てるのは、admin-gate のログインフォームと同じ理由。
+  // type="password" の入力欄を静的HTMLに置くと、SNS(Meta)のリンク検査でフィッシングと
+  // 同じ特徴とみなされて警告ページが出ることがあるため、JSで生成する。
+  function buildDraftTool() {
+    if (!dom.adminDraftPanel || dom.adminDraftPanel.dataset.built) return;
+    dom.adminDraftPanel.dataset.built = "1";
+
+    const form = document.createElement("form");
+    form.className = "ask-form";
+    form.id = "admin-draft-form";
+
+    function field(labelText, inputEl) {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      if (inputEl.id) label.setAttribute("for", inputEl.id);
+      wrap.append(label, inputEl);
+      return wrap;
+    }
+
+    function select(id, options, defaultValue) {
+      const el = document.createElement("select");
+      el.id = id;
+      options.forEach((item) => {
+        const option = document.createElement("option");
+        if (typeof item === "string") {
+          option.value = item;
+          option.textContent = item;
+        } else {
+          option.value = item.value;
+          option.textContent = item.label;
+        }
+        el.append(option);
+      });
+      if (defaultValue) el.value = defaultValue;
+      return el;
+    }
+
+    // Claude APIキー(この端末のブラウザだけに保存。コードやFirestoreには保存しない)
+    const keyInput = document.createElement("input");
+    keyInput.id = "admin-draft-key";
+    keyInput.type = "password";
+    keyInput.autocomplete = "off";
+    keyInput.placeholder = "sk-ant-...";
+    keyInput.value = loadDraftKey();
+    const keyHint = document.createElement("p");
+    keyHint.style.cssText = "margin:4px 0 0;font-size:11px;line-height:1.6;color:#64748b;font-weight:700;";
+    keyHint.textContent = "このブラウザだけに保存され、生成のたびにAnthropic社のAPIへ直接送られます。共有端末では使用後に削除してください。";
+    const keyButtons = document.createElement("div");
+    keyButtons.style.cssText = "display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;";
+    const keySaveBtn = document.createElement("button");
+    keySaveBtn.type = "button";
+    keySaveBtn.className = "ghost-btn";
+    keySaveBtn.textContent = "キーを保存";
+    const keyClearBtn = document.createElement("button");
+    keyClearBtn.type = "button";
+    keyClearBtn.className = "ghost-btn";
+    keyClearBtn.textContent = "キーを削除";
+    keyButtons.append(keySaveBtn, keyClearBtn);
+    const keyField = field("Claude APIキー", keyInput);
+    keyField.append(keyHint, keyButtons);
+
+    const modelSelect = select("admin-draft-model", draftModels, draftModels[0].value);
+    const categorySelect = select("admin-draft-category", postCategories);
+
+    const titleInput = document.createElement("input");
+    titleInput.id = "admin-draft-title";
+    titleInput.type = "text";
+    titleInput.maxLength = 60;
+    titleInput.placeholder = "例: 移籍後、前のクラブの子と気まずいです";
+
+    const askerRow = document.createElement("div");
+    askerRow.className = "form-row";
+    const askerNameInput = document.createElement("input");
+    askerNameInput.id = "admin-draft-asker-name";
+    askerNameInput.type = "text";
+    askerNameInput.maxLength = 18;
+    askerNameInput.placeholder = "匿名相談者";
+    const askerStanceSelect = select("admin-draft-asker-stance", draftAskerStances);
+    askerRow.append(field("相談者の表示名", askerNameInput), field("相談者の立場", askerStanceSelect));
+
+    const questionArea = document.createElement("textarea");
+    questionArea.id = "admin-draft-question";
+    questionArea.maxLength = 1200;
+    questionArea.placeholder = "Threadsなどの相談文を貼り付けてください。特定される情報は先に伏せ字にしてください。";
+    const questionField = field("相談内容", questionArea);
+    const questionRisk = document.createElement("div");
+    questionRisk.className = "risk-box";
+    questionRisk.id = "admin-draft-question-risk";
+
+    const generateBtn = document.createElement("button");
+    generateBtn.type = "button";
+    generateBtn.className = "ghost-btn";
+    generateBtn.textContent = "AIで下書きを作る";
+    const generateState = document.createElement("div");
+    generateState.className = "admin-state";
+    generateState.id = "admin-draft-generate-state";
+    generateState.textContent = "相談内容を貼り付けてから押してください。";
+
+    const answererRow = document.createElement("div");
+    answererRow.className = "form-row";
+    const answererNameInput = document.createElement("input");
+    answererNameInput.id = "admin-draft-answerer-name";
+    answererNameInput.type = "text";
+    answererNameInput.maxLength = 18;
+    answererNameInput.value = "運営";
+    const answererStanceSelect = select("admin-draft-answerer-stance", draftAnswerStances);
+    answererRow.append(field("回答者の表示名", answererNameInput), field("回答者の立場", answererStanceSelect));
+
+    const answerArea = document.createElement("textarea");
+    answerArea.id = "admin-draft-answer";
+    answerArea.maxLength = 1200;
+    answerArea.placeholder = "「AIで下書きを作る」を押すとここに案が入ります。直接書いてもかまいません。";
+    const answerField = field("回答の下書き(そのまま公開、または手直ししてから公開できます)", answerArea);
+    const answerRisk = document.createElement("div");
+    answerRisk.className = "risk-box";
+    answerRisk.id = "admin-draft-answer-risk";
+
+    const publishBtn = document.createElement("button");
+    publishBtn.type = "button";
+    publishBtn.className = "primary-btn";
+    publishBtn.textContent = "相談と回答を公開する";
+
+    form.append(
+      keyField, field("モデル", modelSelect),
+      field("カテゴリ", categorySelect), field("相談タイトル", titleInput), askerRow,
+      questionField, questionRisk,
+      generateBtn, generateState,
+      answererRow, answerField, answerRisk,
+      publishBtn
+    );
+    dom.adminDraftPanel.append(form);
+
+    draftDom = {
+      key: keyInput,
+      model: modelSelect,
+      category: categorySelect,
+      title: titleInput,
+      askerName: askerNameInput,
+      askerStance: askerStanceSelect,
+      question: questionArea,
+      questionRisk,
+      generateBtn,
+      generateState,
+      answererName: answererNameInput,
+      answererStance: answererStanceSelect,
+      answer: answerArea,
+      answerRisk,
+      publishBtn
+    };
+
+    wireDraftRisk(questionArea, questionRisk);
+    wireDraftRisk(answerArea, answerRisk);
+    keySaveBtn.addEventListener("click", () => {
+      saveDraftKey(keyInput.value.trim());
+      showToast("Claude APIキーを保存しました");
+      updateDraftKeyStatus();
+    });
+    keyClearBtn.addEventListener("click", () => {
+      keyInput.value = "";
+      saveDraftKey("");
+      showToast("Claude APIキーを削除しました");
+      updateDraftKeyStatus();
+    });
+    generateBtn.addEventListener("click", () => {
+      void handleDraftGenerate();
+    });
+    publishBtn.addEventListener("click", () => {
+      void handleDraftPublish();
+    });
+  }
+
+  function wireDraftRisk(target, riskBox) {
+    target.addEventListener("input", () => {
+      const risk = riskMessage(target.value || "");
+      if (risk.warn) showRisk(riskBox, risk.message, risk.block);
+      else hideRisk(riskBox);
+    });
+  }
+
+  function loadDraftKey() {
+    try {
+      return localStorage.getItem(draftKeyStorageKey) || "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function saveDraftKey(value) {
+    try {
+      if (value) localStorage.setItem(draftKeyStorageKey, value);
+      else localStorage.removeItem(draftKeyStorageKey);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  function updateDraftKeyStatus() {
+    if (!dom.adminDraftKeyStatus) return;
+    const hasKey = Boolean(loadDraftKey());
+    dom.adminDraftKeyStatus.textContent = hasKey ? "APIキー設定済み" : "APIキー未設定";
+    dom.adminDraftKeyStatus.className = hasKey ? "badge green" : "badge";
+  }
+
+  async function handleDraftGenerate() {
+    if (!draftDom || !ensureAdminReady()) return;
+
+    const apiKey = draftDom.key.value.trim();
+    if (!apiKey) {
+      showToast("先にClaude APIキーを保存してください");
+      return;
+    }
+
+    const question = draftDom.question.value.trim();
+    if (question.length < 20) {
+      showRisk(draftDom.questionRisk, "相談内容は20文字以上で貼り付けてください。", true);
+      return;
+    }
+    const questionRisk = riskMessage(question);
+    if (questionRisk.warn) showRisk(draftDom.questionRisk, questionRisk.message, questionRisk.block);
+    else hideRisk(draftDom.questionRisk);
+    if (questionRisk.block) return;
+
+    if (state.draftGenerating) return;
+    state.draftGenerating = true;
+    draftDom.generateBtn.disabled = true;
+    draftDom.generateState.textContent = "AIが下書きを作成しています...";
+
+    try {
+      const answer = await requestDraftAnswer({
+        apiKey,
+        model: draftDom.model.value,
+        category: draftDom.category.value,
+        askerStance: draftDom.askerStance.value,
+        answererStance: draftDom.answererStance.value,
+        question
+      });
+      draftDom.answer.value = answer;
+      const answerRisk = riskMessage(answer);
+      if (answerRisk.warn) showRisk(draftDom.answerRisk, answerRisk.message, answerRisk.block);
+      else hideRisk(draftDom.answerRisk);
+      draftDom.generateState.textContent = "下書きができました。内容を確認し、必要なら手直ししてから公開してください。";
+    } catch (error) {
+      console.error(error);
+      draftDom.generateState.textContent = draftErrorMessage(error);
+    } finally {
+      state.draftGenerating = false;
+      draftDom.generateBtn.disabled = false;
+    }
+  }
+
+  async function requestDraftAnswer({ apiKey, model, category, askerStance, answererStance, question }) {
+    const userPrompt = [
+      `カテゴリ: ${category}`,
+      `相談者の立場: ${askerStance}`,
+      `回答者の立場(この立場から回答してください): ${answererStance}`,
+      "相談内容:",
+      question
+    ].join("\n");
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 700,
+        temperature: 0.7,
+        system: draftSystemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      const error = new Error("draft-api-error");
+      error.status = response.status;
+      error.detail = detail.slice(0, 300);
+      throw error;
+    }
+
+    const data = await response.json();
+    const text = Array.isArray(data.content)
+      ? data.content.map((block) => block?.text || "").join("").trim()
+      : "";
+    if (!text) throw new Error("draft-empty-response");
+    return text;
+  }
+
+  function draftErrorMessage(error) {
+    const status = error?.status;
+    if (status === 401) return "APIキーが正しくありません。Claude Consoleで確認してください。";
+    if (status === 429) return "リクエストが混み合っています。少し待って、もう一度試してください。";
+    if (status) return `生成に失敗しました(エラー${status})。時間を置いて再試行してください。`;
+    return "生成に失敗しました。通信環境や拡張機能の影響も考えられます。もう一度試してください。";
+  }
+
+  async function handleDraftPublish() {
+    if (!draftDom || !ensureAdminReady()) return;
+
+    const title = draftDom.title.value.trim();
+    const askerName = draftDom.askerName.value.trim() || "匿名相談者";
+    const askerStance = draftDom.askerStance.value;
+    const question = draftDom.question.value.trim();
+    const answererName = draftDom.answererName.value.trim() || "運営";
+    const answererStance = draftDom.answererStance.value;
+    const answer = draftDom.answer.value.trim();
+    const category = draftDom.category.value;
+
+    if (title.length < 4) {
+      showRisk(draftDom.questionRisk, "相談タイトルは4文字以上で入力してください。", true);
+      return;
+    }
+    if (question.length < 20) {
+      showRisk(draftDom.questionRisk, "相談内容は20文字以上で入力してください。", true);
+      return;
+    }
+    if (answer.length < 10) {
+      showRisk(draftDom.answerRisk, "回答は10文字以上で入力してください。", true);
+      return;
+    }
+
+    const questionRisk = riskMessage(`${title}\n${question}\n${askerName}`);
+    if (questionRisk.warn) showRisk(draftDom.questionRisk, questionRisk.message, questionRisk.block);
+    else hideRisk(draftDom.questionRisk);
+    if (questionRisk.block) return;
+
+    const answerRisk = riskMessage(`${answer}\n${answererName}`);
+    if (answerRisk.warn) showRisk(draftDom.answerRisk, answerRisk.message, answerRisk.block);
+    else hideRisk(draftDom.answerRisk);
+    if (answerRisk.block) return;
+
+    const ok = await confirmDialog(
+      "この相談と回答を全国共通DBに公開します。実行しますか？",
+      "公開する"
+    );
+    if (!ok) {
+      showToast("公開をキャンセルしました");
+      return;
+    }
+
+    const lockKey = "draft-publish";
+    if (state.actionLocks.has(lockKey)) return;
+    state.actionLocks.add(lockKey);
+    draftDom.publishBtn.disabled = true;
+
+    try {
+      // 1回目: スレッド本体+相談(質問)投稿。この2つは同じバッチで作る必要がある
+      // (Firestoreルール側が「スレッド新規作成と同じバッチのときだけ isQuestion=true を許可」しているため)。
+      const threadNow = nowValues();
+      const threadRef = db.collection("threads").doc();
+      const questionPostRef = threadRef.collection("posts").doc();
+      const createBatch = db.batch();
+      createBatch.set(threadRef, {
+        category,
+        title,
+        author: askerName,
+        stance: askerStance,
+        excerpt: question.slice(0, 140),
+        createdAtMs: threadNow.ms,
+        createdAtText: threadNow.text,
+        updatedAtMs: threadNow.ms,
+        updatedAtText: threadNow.text,
+        createdBy: state.authUid,
+        replyCount: 0,
+        viewCount: 0,
+        reportCount: 0,
+        status: "visible"
+      });
+      createBatch.set(questionPostRef, {
+        author: askerName,
+        stance: askerStance,
+        body: question,
+        createdAtMs: threadNow.ms,
+        createdAtText: threadNow.text,
+        createdBy: state.authUid,
+        isQuestion: true,
+        status: "visible",
+        likeCount: 0,
+        reportCount: 0
+      });
+      await createBatch.commit();
+
+      // 2回目: 回答投稿。handleReplySubmit と同じトランザクション形にする
+      // (replyEvents の作成とスレッドの replyCount 加算を、投稿と同時に検証するルールのため)。
+      const replyNow = nowValues();
+      const answerPostRef = threadRef.collection("posts").doc();
+      await db.runTransaction(async (transaction) => {
+        const threadSnap = await transaction.get(threadRef);
+        if (!threadSnap.exists) throw new Error("thread-missing");
+
+        transaction.set(answerPostRef, {
+          author: answererName,
+          stance: answererStance,
+          body: answer,
+          createdAtMs: replyNow.ms,
+          createdAtText: replyNow.text,
+          createdBy: state.authUid,
+          isQuestion: false,
+          status: "visible",
+          likeCount: 0,
+          reportCount: 0
+        });
+        transaction.set(answerPostRef.collection("replyEvents").doc("reply"), {
+          postId: answerPostRef.id,
+          createdAtMs: replyNow.ms,
+          createdAtText: replyNow.text,
+          createdBy: state.authUid
+        });
+        transaction.update(threadRef, {
+          updatedAtMs: replyNow.ms,
+          updatedAtText: replyNow.text,
+          replyCount: firebase.firestore.FieldValue.increment(1)
+        });
+      });
+
+      resetDraftForm();
+      showToast("相談と回答を公開しました");
+    } catch (error) {
+      handleActionError(error, "公開に失敗しました。相談は投稿済みの可能性があります。管理一覧を確認してください。");
+    } finally {
+      state.actionLocks.delete(lockKey);
+      draftDom.publishBtn.disabled = false;
+    }
+  }
+
+  function resetDraftForm() {
+    if (!draftDom) return;
+    draftDom.title.value = "";
+    draftDom.question.value = "";
+    draftDom.answer.value = "";
+    draftDom.answererName.value = "運営";
+    hideRisk(draftDom.questionRisk);
+    hideRisk(draftDom.answerRisk);
+    draftDom.generateState.textContent = "相談内容を貼り付けてから押してください。";
   }
 
   async function maybeBootstrapSeedIfEmpty() {
